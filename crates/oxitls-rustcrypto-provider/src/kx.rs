@@ -2,6 +2,7 @@
 use alloc::boxed::Box;
 
 use crypto::{SharedSecret, SupportedKxGroup};
+use p256::elliptic_curve::Generate;
 use paste::paste;
 use rustls::crypto;
 
@@ -14,7 +15,9 @@ impl crypto::SupportedKxGroup for X25519 {
     }
 
     fn start(&self) -> Result<Box<dyn crypto::ActiveKeyExchange>, rustls::Error> {
-        let priv_key = x25519_dalek::EphemeralSecret::random_from_rng(rand_core::OsRng);
+        let priv_key = x25519_dalek::EphemeralSecret::random_from_rng(&mut rand_core::UnwrapErr(
+            getrandom::SysRng,
+        ));
         let pub_key = (&priv_key).into();
         Ok(Box::new(X25519KeyExchange { priv_key, pub_key }))
     }
@@ -60,7 +63,8 @@ macro_rules! impl_kx {
                 }
 
                 fn start(&self) -> Result<Box<dyn crypto::ActiveKeyExchange>, rustls::Error> {
-                    let priv_key = $secret::random(&mut rand_core::OsRng);
+                    let priv_key = <$secret as Generate>::try_generate_from_rng(&mut getrandom::SysRng)
+                        .map_err(|_| rustls::Error::FailedToGetRandomBytes)?;
                     let pub_key: $public_key = (&priv_key).into();
                     Ok(Box::new([<$name KeyExchange>] {
                         priv_key,

@@ -13,7 +13,6 @@
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::checked_conversions,
-    clippy::from_iter_instead_of_collect,
     clippy::missing_errors_doc,
     clippy::mod_module_files,
     clippy::implicit_saturating_sub,
@@ -64,8 +63,8 @@ pub fn provider() -> CryptoProvider {
 
 impl SecureRandom for Provider {
     fn fill(&self, bytes: &mut [u8]) -> Result<(), GetRandomFailed> {
-        use rand_core::RngCore;
-        rand_core::OsRng
+        use rand_core::TryRng;
+        getrandom::SysRng
             .try_fill_bytes(bytes)
             .map_err(|_| GetRandomFailed)
     }

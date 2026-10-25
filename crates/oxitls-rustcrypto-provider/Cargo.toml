@@ -1,12 +1,21 @@
 # oxitls-rustcrypto-provider: in-oxitls fork of rustls-rustcrypto 0.0.2-alpha
 # carrying the RUSTSEC-2026-0104 fix (rustls-webpki 0.102.x CRL-parsing panic).
 # The `webpki`/`rustls-webpki` dependency is REMOVED; algorithm identifiers are
-# routed through rustls-pki-types instead. Dependency versions below mirror the
-# proven patched fork exactly — do NOT re-add webpki and do NOT lift these to
-# workspace deps where versions would drift (e.g. p256/p384 0.13 vs 0.14-rc).
+# routed through rustls-pki-types instead.
+#
+# JJIR fork (branch `jjir`, 2026-10-24): moved to the CURRENT RustCrypto
+# generation (aead 0.6, aes-gcm 0.11, chacha20poly1305 0.11, digest/sha2/hmac
+# 0.11/0.11/0.13, signature 3, ecdsa 0.17, p256/p384 0.14, der 0.8, pkcs8 0.11,
+# sec1 0.8, rsa 0.10 (pre-release), ed25519-dalek/x25519-dalek 3, rand_core 0.10
+# with getrandom 0.4 `SysRng`). Why: the previous generation (elliptic-curve 0.13
+# / p256 0.13 / p384 0.13 / ecdsa 0.16) pulled crypto-bigint 0.5.5, which carries
+# advisory RUSTSEC-2026-0387 (fixed in crypto-bigint >= 0.7.6). Cipher suites,
+# key-exchange groups and signature schemes are unchanged. Temporary fork until
+# upstream releases the same move. Versions are pinned here (not via workspace
+# deps) so this crate's crypto generation is explicit.
 [package]
 name = "oxitls-rustcrypto-provider"
-version.workspace = true
+version = "0.3.1"
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
@@ -18,33 +27,34 @@ categories = ["cryptography", "no-std"]
 keywords = ["rustls", "tls", "rustcrypto", "pure-rust", "cooljapan"]
 
 [dependencies]
-aead = { version = "0.5.2", default-features = false }
-aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc"] }
-chacha20 = { version = "0.9", default-features = false }
-chacha20poly1305 = { version = "0.10.1", default-features = false }
-crypto-common = { version = "0.1.6", default-features = false }
-der = { version = "0.7.9", default-features = false }
-digest = { version = "0.10.7", default-features = false }
-ecdsa = { version = "0.16.8", default-features = false, features = ["alloc"] }
-ed25519-dalek = { version = "2", default-features = false, features = ["pkcs8"] }
-hmac = { version = "0.12.1", default-features = false }
-p256 = { version = "0.13.2", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
-p384 = { version = "0.13.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
-paste = { version = "1.0.14", default-features = false }
-pkcs8 = { version = "0.10.2", default-features = false, features = ["pem", "pkcs5"] }
-pki-types = { package = "rustls-pki-types", version = "1.0.1", default-features = false }
-rand_core = { version = "0.6.4", default-features = false, features = ["getrandom"] }
-rsa = { version = "0.9.2", default-features = false, features = ["sha2"] }
-rustls = { version = "0.23.0", default-features = false }
-sec1 = { version = "0.7.3", default-features = false, features = ["pkcs8", "pem"] }
-sha2 = { version = "0.10.7", default-features = false }
-signature = { version = "2.1.0", default-features = false }
-x25519-dalek = { version = "2", default-features = false }
+aead = { version = "0.6.1", default-features = false }
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc"] }
+chacha20 = { version = "0.10.2", default-features = false, features = ["cipher"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false }
+crypto-common = { version = "0.2.2", default-features = false }
+der = { version = "0.8.2", default-features = false }
+digest = { version = "0.11.3", default-features = false }
+ecdsa = { version = "0.17.0", default-features = false, features = ["alloc"] }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["pkcs8"] }
+getrandom = { version = "0.4.3", default-features = false, features = ["sys_rng"] }
+hmac = { version = "0.13.0", default-features = false }
+p256 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
+p384 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
+paste = { version = "1.0.15", default-features = false }
+pkcs8 = { version = "0.11.0", default-features = false, features = ["pem"] }
+pki-types = { package = "rustls-pki-types", version = "1.15.1", default-features = false }
+rand_core = { version = "0.10.1", default-features = false }
+rsa = { version = "0.10.0-rc.19", default-features = false, features = ["encoding"] }
+rustls = { version = "0.23.46", default-features = false }
+sec1 = { version = "0.8.1", default-features = false, features = ["der", "pem"] }
+sha2 = { version = "0.11.1", default-features = false, features = ["oid"] }
+signature = { version = "3.0.0", default-features = false, features = ["rand_core"] }
+x25519-dalek = { version = "3.0.0", default-features = false }
 
 [features]
 default = ["std", "tls12", "zeroize"]
 logging = ["rustls/logging"]
 tls12 = ["rustls/tls12"]
-std = ["alloc", "pki-types/std", "rustls/std", "ed25519-dalek/std"]
+std = ["alloc", "pki-types/std", "rustls/std", "rsa/std"]
 alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
 zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize"]
