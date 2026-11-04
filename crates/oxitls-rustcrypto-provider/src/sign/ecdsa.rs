@@ -7,7 +7,7 @@ use p256::elliptic_curve::{
     sec1::{ModulusSize, ValidatePublicKey},
     CurveArithmetic, FieldBytesSize, PrimeCurve, SecretKey,
 };
-use paste::paste;
+use pastey::paste;
 use pkcs8::AssociatedOid;
 use pkcs8::DecodePrivateKey;
 use pkcs8::ObjectIdentifier;

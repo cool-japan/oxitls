@@ -3,7 +3,7 @@ use alloc::boxed::Box;
 
 use crypto::{SharedSecret, SupportedKxGroup};
 use p256::elliptic_curve::Generate;
-use paste::paste;
+use pastey::paste;
 use rustls::crypto;
 
 #[derive(Debug)]
