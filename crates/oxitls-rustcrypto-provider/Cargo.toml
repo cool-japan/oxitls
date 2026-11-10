@@ -6,7 +6,7 @@
 # JJIR fork (branch `jjir`, 2026-10-24): moved to the CURRENT RustCrypto
 # generation (aead 0.6, aes-gcm 0.11, chacha20poly1305 0.11, digest/sha2/hmac
 # 0.11/0.11/0.13, signature 3, ecdsa 0.17, p256/p384 0.14, der 0.8, pkcs8 0.11,
-# sec1 0.8, rsa 0.10 (pre-release), ed25519-dalek/x25519-dalek 3, rand_core 0.10
+# sec1 0.8, rsa 0.10, ed25519-dalek/x25519-dalek 3, rand_core 0.10
 # with getrandom 0.4 `SysRng`). Why: the previous generation (elliptic-curve 0.13
 # / p256 0.13 / p384 0.13 / ecdsa 0.16) pulled crypto-bigint 0.5.5, which carries
 # advisory RUSTSEC-2026-0387 (fixed in crypto-bigint >= 0.7.6). Cipher suites,
@@ -45,7 +45,7 @@ pastey = { version = "0.2.3", default-features = false }
 pkcs8 = { version = "0.11.0", default-features = false, features = ["pem"] }
 pki-types = { package = "rustls-pki-types", version = "1.15.1", default-features = false }
 rand_core = { version = "0.10.1", default-features = false }
-rsa = { version = "0.10.0-rc.19", default-features = false, features = ["encoding"] }
+rsa = { version = "0.10.0", default-features = false, features = ["encoding", "pkcs1v15"] }
 rustls = { version = "0.23.46", default-features = false }
 sec1 = { version = "0.8.1", default-features = false, features = ["der", "pem"] }
 sha2 = { version = "0.11.1", default-features = false, features = ["oid"] }
