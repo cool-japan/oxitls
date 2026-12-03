@@ -15,7 +15,7 @@
 # deps) so this crate's crypto generation is explicit.
 [package]
 name = "oxitls-rustcrypto-provider"
-version = "0.3.1"
+version = "0.3.2"
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
@@ -32,7 +32,7 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 chacha20 = { version = "0.10.2", default-features = false, features = ["cipher"] }
 chacha20poly1305 = { version = "0.11.0", default-features = false }
 crypto-common = { version = "0.2.2", default-features = false }
-der = { version = "0.8.2", default-features = false }
+der = { version = "0.8.3", default-features = false }
 digest = { version = "0.11.3", default-features = false }
 ecdsa = { version = "0.17.0", default-features = false, features = ["alloc"] }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["pkcs8"] }
@@ -43,14 +43,17 @@ p384 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa
 # JJIR PATCH: pastey (maintained drop-in) instead of paste (RUSTSEC-2024-0436, unmaintained).
 pastey = { version = "0.2.3", default-features = false }
 pkcs8 = { version = "0.11.0", default-features = false, features = ["pem"] }
-pki-types = { package = "rustls-pki-types", version = "1.15.1", default-features = false }
+pki-types = { package = "rustls-pki-types", version = "1.16.0", default-features = false }
 rand_core = { version = "0.10.1", default-features = false }
 rsa = { version = "0.10.0", default-features = false, features = ["encoding", "pkcs1v15"] }
-rustls = { version = "0.23.46", default-features = false }
+rustls = { version = "0.23.47", default-features = false }
 sec1 = { version = "0.8.1", default-features = false, features = ["der", "pem"] }
-sha2 = { version = "0.11.1", default-features = false, features = ["oid"] }
+sha2 = { version = "0.11.3", default-features = false, features = ["oid"] }
 signature = { version = "3.0.0", default-features = false, features = ["rand_core"] }
 x25519-dalek = { version = "3.0.0", default-features = false }
+# JJIR PATCH (2026-12-02): ML-KEM-768 (FIPS 203, pure Rust) for the default
+# post-quantum hybrid key exchange X25519MLKEM768 (src/pq.rs).
+ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "getrandom"] }
 
 [features]
 default = ["std", "tls12", "zeroize"]
@@ -59,3 +62,8 @@ tls12 = ["rustls/tls12"]
 std = ["alloc", "pki-types/std", "rustls/std", "rsa/std"]
 alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
 zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize"]
+
+[dev-dependencies]
+# JJIR PATCH (2026-12-02): self-signed P-256 cert (pure Rust) for the
+# post-quantum handshake test (tests/pq_default.rs).
+oxitls-rcgen = { path = "../oxitls-rcgen" }

@@ -5,6 +5,22 @@ All notable changes to OxiTLS will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [oxitls-rustcrypto-provider 0.3.2] - 2026-12-02 (JJIR fork, branch jjir)
+
+### Security
+- **Post-quantum key exchange by default.** `provider()` now offers the hybrid
+  X25519MLKEM768 group (draft-ietf-tls-ecdhe-mlkem, IANA 0x11ec, ML-KEM-768 FIPS 203 via
+  `ml-kem` 0.3.4) FIRST in `kx_groups` (`src/pq.rs`, `src/kx.rs`). Before this the provider
+  offered only X25519 / P-256 / P-384, so every TLS session made with it could be recorded
+  now and decrypted later by a large quantum computer (harvest now, decrypt later). The
+  classical groups stay as fallbacks; the client also sends a plain X25519 share, so servers
+  without ML-KEM complete without a HelloRetryRequest. TLS 1.3 only.
+- `curve25519-dalek` 5.0.0 -> 5.1.0 (RUSTSEC-2026-0620, AVX-512 scalar multiplication bug,
+  reached through x25519-dalek / ed25519-dalek 3).
+- `der` 0.8.3, `rustls` 0.23.47, `rustls-pki-types` 1.16.0, `sha2` 0.11.3 (latest).
+- Test `tests/pq_default.rs`: a full in-memory TLS 1.3 handshake with `provider()` on both
+  sides must negotiate X25519MLKEM768; it fails without the patch.
+
 ## [0.3.0] - 2026-08-06
 
 ### Fixed

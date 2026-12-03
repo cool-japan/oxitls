@@ -264,6 +264,7 @@ mod aead;
 mod hash;
 mod hmac;
 mod kx;
+mod pq;
 mod misc;
 pub mod quic;
 pub mod sign;
