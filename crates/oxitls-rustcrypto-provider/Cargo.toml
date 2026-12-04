@@ -15,7 +15,7 @@
 # deps) so this crate's crypto generation is explicit.
 [package]
 name = "oxitls-rustcrypto-provider"
-version = "0.3.2"
+version = "0.3.3"
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true

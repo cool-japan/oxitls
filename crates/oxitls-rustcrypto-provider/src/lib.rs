@@ -79,6 +79,12 @@ impl KeyProvider for Provider {
     }
 }
 
+/// Records one AES-GCM key may protect before rustls must rotate it (TLS 1.3
+/// key update) or close the connection: 2^24, the limit RFC 8446 §5.5 and
+/// rustls's own ring / aws-lc-rs providers use. Upstream had `u64::MAX`.
+/// ChaCha20-Poly1305 keeps `u64::MAX` (its bound is far beyond any connection).
+const AES_GCM_CONFIDENTIALITY_LIMIT: u64 = 1 << 24;
+
 #[cfg(feature = "tls12")]
 const TLS12_ECDSA_SCHEMES: [SignatureScheme; 4] = [
     SignatureScheme::ECDSA_NISTP256_SHA256,
@@ -103,7 +109,7 @@ pub const TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
             hash_provider: hash::SHA256,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         kx: rustls::crypto::KeyExchangeAlgorithm::ECDHE,
         sign: &TLS12_ECDSA_SCHEMES,
@@ -117,7 +123,7 @@ pub const TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
             hash_provider: hash::SHA384,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         kx: rustls::crypto::KeyExchangeAlgorithm::ECDHE,
         sign: &TLS12_ECDSA_SCHEMES,
@@ -152,7 +158,7 @@ pub const TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
             hash_provider: hash::SHA256,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         kx: rustls::crypto::KeyExchangeAlgorithm::ECDHE,
         sign: &TLS12_RSA_SCHEMES,
@@ -166,7 +172,7 @@ pub const TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
             hash_provider: hash::SHA384,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         kx: rustls::crypto::KeyExchangeAlgorithm::ECDHE,
         sign: &TLS12_RSA_SCHEMES,
@@ -210,7 +216,7 @@ pub const TLS13_AES_128_GCM_SHA256: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS13_AES_128_GCM_SHA256,
             hash_provider: hash::SHA256,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA256),
         aead_alg: &aead::gcm::Tls13Aes128Gcm,
@@ -222,7 +228,7 @@ pub const TLS13_AES_256_GCM_SHA384: SupportedCipherSuite =
         common: CipherSuiteCommon {
             suite: CipherSuite::TLS13_AES_256_GCM_SHA384,
             hash_provider: hash::SHA384,
-            confidentiality_limit: u64::MAX,
+            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
         },
         hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA384),
         aead_alg: &aead::gcm::Tls13Aes256Gcm,
@@ -269,3 +275,23 @@ mod misc;
 pub mod quic;
 pub mod sign;
 mod verify;
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    #[test]
+    fn aes_gcm_suites_rotate_keys_after_2_pow_24_records() {
+        for s in ALL_CIPHER_SUITES {
+            let name = alloc::format!("{:?}", s.suite());
+            let limit = match s {
+                SupportedCipherSuite::Tls13(t) => t.common.confidentiality_limit,
+                #[cfg(feature = "tls12")]
+                SupportedCipherSuite::Tls12(t) => t.common.confidentiality_limit,
+            };
+            if name.contains("GCM") {
+                assert_eq!(limit, 1 << 24, "{name}");
+            }
+        }
+    }
+}
