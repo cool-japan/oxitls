@@ -45,7 +45,7 @@ rustls-pemfile = { version = "2.2" }
 # (RUSTSEC-2026-0104 CRL-parsing panic), alg ids routed through rustls-pki-types.
 # Package-rename keeps the `rustls_rustcrypto` extern name; no [patch] needed.
 # Uses std+tls12+zeroize by default; do NOT override default-features.
-rustls-rustcrypto = { package = "oxitls-rustcrypto-provider", version = "0.3.0", path = "crates/oxitls-rustcrypto-provider" }
+rustls-rustcrypto = { package = "oxitls-rustcrypto-provider", version = "0.3.1", path = "crates/oxitls-rustcrypto-provider" }
 rustls-pki-types = { version = "1" }
 tokio-rustls = { version = "0.26", default-features = false, features = ["tls12"] }
 webpki-roots = { version = "1" }
@@ -95,10 +95,9 @@ p12 = { version = "0.6" }
 # ticket hashing, OCSP/rsa "oid"-prefixed PKCS#1 v1.5 digests). Features are the
 # union actually used workspace-wide (alloc, oid) -- which is sha2's own default
 # set, so this is behavior-neutral for every existing call site.
-# NOTE: oxitls-rustcrypto-provider pins sha2 0.10.7 directly (NOT this entry) --
-# that vendored fork is intentionally held on the older major so its diff against
-# upstream rustls-rustcrypto 0.0.2-alpha stays minimal; the two majors coexist
-# fine in one Cargo.lock (Cargo resolves them as unrelated dependency edges).
+# NOTE: oxitls-rustcrypto-provider pins its own sha2 (0.11.x since the jjir fork
+# moved it to the current RustCrypto generation, 2026-10-24, RUSTSEC-2026-0387);
+# it does not use this entry.
 sha2 = { version = "0.11", default-features = false, features = ["alloc", "oid"] }
 # AES-256-GCM for OxiTicketer (no ring)
 aes-gcm = { version = "0.11.0", default-features = false, features = ["aes", "alloc"] }

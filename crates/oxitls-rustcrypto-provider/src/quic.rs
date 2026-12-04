@@ -10,16 +10,13 @@
 use alloc::boxed::Box;
 
 use aead::AeadCore;
-use chacha20poly1305::{AeadInPlace, KeyInit, KeySizeUser};
+use chacha20poly1305::{AeadInOut, KeyInit, KeySizeUser};
 use crypto_common::typenum::Unsigned;
 use rustls::crypto::cipher::{self, AeadKey, Iv};
 use rustls::{quic, Error, Tls13CipherSuite};
 
 // ── AES re-exports via aes-gcm ────────────────────────────────────────────────
-use aes_gcm::aes::{
-    cipher::{generic_array::GenericArray, BlockEncrypt},
-    Aes128, Aes256,
-};
+use aes_gcm::aes::{cipher::BlockCipherEncrypt, Aes128, Aes256, Block as AesBlock};
 
 // ── ChaCha20 stream cipher ────────────────────────────────────────────────────
 use chacha20::{
@@ -85,8 +82,12 @@ impl HeaderProtectionKey {
                         "QUIC header protection: AES-128 key must be 16 bytes".into(),
                     ));
                 }
-                let cipher = Aes128::new(GenericArray::from_slice(&key_bytes[..16]));
-                let mut block: GenericArray<u8, _> = GenericArray::clone_from_slice(sample);
+                let cipher = Aes128::new_from_slice(&key_bytes[..16]).map_err(|_| {
+                    Error::General("QUIC header protection: invalid AES-128 key length".into())
+                })?;
+                let mut block = AesBlock::try_from(sample).map_err(|_| {
+                    Error::General("QUIC header protection: sample must be 16 bytes".into())
+                })?;
                 cipher.encrypt_block(&mut block);
                 let mask: [u8; MASK_LEN] = block[..MASK_LEN]
                     .try_into()
@@ -102,8 +103,12 @@ impl HeaderProtectionKey {
                         "QUIC header protection: AES-256 key must be 32 bytes".into(),
                     ));
                 }
-                let cipher = Aes256::new(GenericArray::from_slice(&key_bytes[..32]));
-                let mut block: GenericArray<u8, _> = GenericArray::clone_from_slice(sample);
+                let cipher = Aes256::new_from_slice(&key_bytes[..32]).map_err(|_| {
+                    Error::General("QUIC header protection: invalid AES-256 key length".into())
+                })?;
+                let mut block = AesBlock::try_from(sample).map_err(|_| {
+                    Error::General("QUIC header protection: sample must be 16 bytes".into())
+                })?;
                 cipher.encrypt_block(&mut block);
                 let mask: [u8; MASK_LEN] = block[..MASK_LEN]
                     .try_into()
@@ -274,7 +279,7 @@ impl quic::PacketKey for PacketKey {
 
         let tag = self
             .crypto
-            .encrypt_in_place_detached(&nonce.into(), aad, payload)
+            .encrypt_inout_detached(&nonce.into(), aad, payload.into())
             .map_err(|_| rustls::Error::EncryptError)?;
         Ok(quic::Tag::from(tag.as_ref()))
     }

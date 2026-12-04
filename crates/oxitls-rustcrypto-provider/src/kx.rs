@@ -2,7 +2,8 @@
 use alloc::boxed::Box;
 
 use crypto::{SharedSecret, SupportedKxGroup};
-use paste::paste;
+use p256::elliptic_curve::Generate;
+use pastey::paste;
 use rustls::crypto;
 
 #[derive(Debug)]
@@ -14,7 +15,9 @@ impl crypto::SupportedKxGroup for X25519 {
     }
 
     fn start(&self) -> Result<Box<dyn crypto::ActiveKeyExchange>, rustls::Error> {
-        let priv_key = x25519_dalek::EphemeralSecret::random_from_rng(rand_core::OsRng);
+        let priv_key = x25519_dalek::EphemeralSecret::random_from_rng(&mut rand_core::UnwrapErr(
+            getrandom::SysRng,
+        ));
         let pub_key = (&priv_key).into();
         Ok(Box::new(X25519KeyExchange { priv_key, pub_key }))
     }
@@ -60,7 +63,8 @@ macro_rules! impl_kx {
                 }
 
                 fn start(&self) -> Result<Box<dyn crypto::ActiveKeyExchange>, rustls::Error> {
-                    let priv_key = $secret::random(&mut rand_core::OsRng);
+                    let priv_key = <$secret as Generate>::try_generate_from_rng(&mut getrandom::SysRng)
+                        .map_err(|_| rustls::Error::FailedToGetRandomBytes)?;
                     let pub_key: $public_key = (&priv_key).into();
                     Ok(Box::new([<$name KeyExchange>] {
                         priv_key,
@@ -105,4 +109,11 @@ macro_rules! impl_kx {
 impl_kx! {SecP256R1, rustls::NamedGroup::secp256r1, p256::ecdh::EphemeralSecret, p256::PublicKey}
 impl_kx! {SecP384R1, rustls::NamedGroup::secp384r1, p384::ecdh::EphemeralSecret, p384::PublicKey}
 
-pub const ALL_KX_GROUPS: &[&dyn SupportedKxGroup] = &[&X25519, &SecP256R1, &SecP384R1];
+// JJIR PATCH (2026-12-02): post-quantum hybrid X25519MLKEM768 FIRST (see
+// pq.rs); the classical groups stay as fallbacks for peers without ML-KEM.
+pub const ALL_KX_GROUPS: &[&dyn SupportedKxGroup] = &[
+    &crate::pq::X25519MlKem768,
+    &X25519,
+    &SecP256R1,
+    &SecP384R1,
+];
